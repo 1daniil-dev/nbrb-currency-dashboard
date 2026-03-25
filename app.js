@@ -1,5 +1,10 @@
 ﻿const API_BASE = "https://api.nbrb.by/exrates";
 const FEATURED_CODES = ["USD", "EUR", "RUB", "CNY", "PLN", "GBP"];
+const CHART_SIZE = {
+  width: 820,
+  height: 340,
+  padding: { top: 24, right: 24, bottom: 42, left: 64 },
+};
 
 const state = {
   currencies: [],
@@ -299,9 +304,7 @@ function renderChart(points, currencyCode, scale) {
   state.chartScale = scale;
   state.chartCode = currencyCode;
 
-  const width = 820;
-  const height = 320;
-  const padding = { top: 24, right: 20, bottom: 34, left: 56 };
+  const { width, height, padding } = CHART_SIZE;
   const values = points.map((point) => point.Cur_OfficialRate);
   const minValue = Math.min(...values);
   const maxValue = Math.max(...values);
@@ -322,7 +325,7 @@ function renderChart(points, currencyCode, scale) {
     const position = y(value);
     return `
       <line x1="${padding.left}" y1="${position}" x2="${width - padding.right}" y2="${position}" stroke="var(--grid-line)" stroke-dasharray="4 6" />
-      <text x="${padding.left - 12}" y="${position + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${formatNumber(value)}</text>
+      <text x="${padding.left - 12}" y="${position + 4}" text-anchor="end" font-size="12" font-weight="700" fill="var(--muted)">${formatNumber(value)}</text>
     `;
   }).join("");
 
@@ -331,7 +334,7 @@ function renderChart(points, currencyCode, scale) {
 
   const xLabels = labelIndexes.map((index) => {
     return `
-      <text x="${x(index)}" y="${height - 10}" text-anchor="middle" font-size="12" fill="var(--muted)">
+      <text x="${x(index)}" y="${height - 12}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">
         ${formatShortDate(points[index].Date)}
       </text>
     `;
@@ -457,7 +460,12 @@ function handleChartPointerMove(event) {
   }
 
   const svgRect = elements.chartSvg.getBoundingClientRect();
-  const xRatio = (event.clientX - svgRect.left) / svgRect.width;
+  const { width, height, padding } = CHART_SIZE;
+  const plotLeft = (padding.left / width) * svgRect.width;
+  const plotRight = (padding.right / width) * svgRect.width;
+  const plotWidth = svgRect.width - plotLeft - plotRight;
+  const relativeX = clamp(event.clientX - svgRect.left - plotLeft, 0, plotWidth);
+  const xRatio = plotWidth === 0 ? 0 : relativeX / plotWidth;
   const index = clamp(
     Math.round(xRatio * (state.chartPoints.length - 1)),
     0,
@@ -465,9 +473,6 @@ function handleChartPointerMove(event) {
   );
 
   const point = state.chartPoints[index];
-  const width = 820;
-  const height = 320;
-  const padding = { top: 24, right: 20, bottom: 34, left: 56 };
   const values = state.chartPoints.map((item) => item.Cur_OfficialRate);
   const minValue = Math.min(...values);
   const maxValue = Math.max(...values);

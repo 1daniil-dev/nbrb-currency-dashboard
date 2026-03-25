@@ -147,20 +147,27 @@ body::after {
 }
 
 .hero__lead {
-  max-width: 58ch;
+  max-width: 50ch;
   color: var(--muted);
-  font-size: 1.02rem;
-  line-height: 1.75;
+  font-size: 0.98rem;
+  line-height: 1.65;
 }
 
-.hero__meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 1.5rem;
+.hero__context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: baseline;
+  margin-top: 1.15rem;
+  color: var(--muted);
+  line-height: 1.7;
 }
 
-.meta-card,
+.hero__context strong {
+  color: var(--text);
+  font-size: 0.98rem;
+}
+
 .rate-card,
 .chart-summary > div,
 .footer-card {
@@ -168,24 +175,12 @@ body::after {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
 }
-
-.meta-card {
-  padding: 1rem 1.1rem;
-}
-
-.meta-card__label,
 .site-footer__text,
 .rate-card__name,
 .rate-card__scale,
 .helper-text,
 .search input::placeholder {
   color: var(--muted);
-}
-
-.meta-card__label {
-  display: block;
-  margin-bottom: 0.35rem;
-  font-size: 0.82rem;
 }
 
 .hero__panel {
@@ -217,11 +212,16 @@ body[data-theme="light"] .hero__panel {
 
 .dashboard-grid--bottom {
   align-items: start;
+  grid-template-columns: 1fr;
 }
 
 .panel {
   padding: 1.5rem;
   border-radius: var(--radius-xl);
+}
+
+.panel--chart {
+  order: -1;
 }
 
 .panel--spotlight {
@@ -376,7 +376,7 @@ table {
 
 th,
 td {
-  padding: 0.95rem 1rem;
+  padding: 0.78rem 0.9rem;
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
@@ -386,9 +386,13 @@ th {
   top: 0;
   z-index: 1;
   background: var(--surface-strong);
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+}
+
+td {
+  font-size: 0.95rem;
 }
 
 tbody tr:hover {
@@ -451,7 +455,7 @@ tbody tr:hover {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 820 / 320;
+  aspect-ratio: 820 / 340;
 }
 
 .chart-tooltip {
@@ -610,7 +614,6 @@ body[data-theme="light"] .chart-tooltip {
     padding: 1.1rem;
   }
 
-  .hero__meta,
   .featured-rates,
   .chart-summary,
   .converter__row,
