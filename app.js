@@ -57,7 +57,7 @@ function init() {
   elements.chartCurrency.addEventListener("change", drawChartForSelection);
   elements.chartStartDate.addEventListener("change", drawChartForSelection);
   elements.chartEndDate.addEventListener("change", drawChartForSelection);
-  elements.themeToggle.addEventListener("change", toggleTheme);
+  elements.themeToggle.addEventListener("click", toggleTheme);
   elements.chartSvg.addEventListener("pointermove", handleChartPointerMove);
   elements.chartSvg.addEventListener("pointerleave", hideChartTooltip);
 
@@ -440,14 +440,14 @@ function toIsoDate(date) {
 }
 
 function toggleTheme() {
-  const theme = elements.themeToggle.checked ? "dark" : "light";
+  const theme = document.body.dataset.theme === "dark" ? "light" : "dark";
   applyTheme(theme);
 }
 
 function applyTheme(theme) {
   state.theme = theme;
   document.body.dataset.theme = theme;
-  elements.themeToggle.checked = theme === "dark";
+  elements.themeToggle.setAttribute("aria-checked", String(theme === "dark"));
   localStorage.setItem("currency-theme", theme);
 }
 

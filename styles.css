@@ -490,28 +490,35 @@ body[data-theme="light"] .chart-tooltip {
   align-items: center;
   gap: 0.75rem;
   padding: 0.7rem 0.9rem;
+  border: 0;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface-soft);
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 700;
-}
-
-.theme-switch input {
-  appearance: none;
-  position: relative;
-  width: 3rem;
-  height: 1.7rem;
-  padding: 0;
-  border-radius: 999px;
-  background: rgba(57, 192, 127, 0.18);
-  border: 1px solid rgba(57, 192, 127, 0.24);
   cursor: pointer;
 }
 
-.theme-switch input::after {
-  content: "";
+.theme-switch:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 4px rgba(57, 192, 127, 0.12);
+}
+
+.theme-switch__label {
+  white-space: nowrap;
+}
+
+.theme-switch__track {
+  position: relative;
+  width: 3rem;
+  height: 1.7rem;
+  border-radius: 999px;
+  background: rgba(57, 192, 127, 0.18);
+  border: 1px solid rgba(57, 192, 127, 0.24);
+}
+
+.theme-switch__thumb {
   position: absolute;
   top: 0.16rem;
   left: 0.18rem;
@@ -523,7 +530,7 @@ body[data-theme="light"] .chart-tooltip {
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
 }
 
-.theme-switch input:checked::after {
+.theme-switch[aria-checked="true"] .theme-switch__thumb {
   transform: translateX(1.25rem);
 }
 
