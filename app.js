@@ -1,9 +1,60 @@
 ﻿const API_BASE = "https://api.nbrb.by/exrates";
 const FEATURED_CODES = ["USD", "EUR", "RUB", "CNY", "PLN", "GBP"];
-const CHART_SIZE = {
-  width: 820,
-  height: 340,
-  padding: { top: 24, right: 24, bottom: 42, left: 64 },
+const CHART_CONFIG = {
+  desktop: {
+    width: 820,
+    height: 340,
+    padding: { top: 24, right: 24, bottom: 42, left: 64 },
+    yTicks: 4,
+    yLabelFontSize: 12,
+    xLabelFontSize: 12,
+    titleFontSize: 14,
+    lineWidth: 4,
+    pointRadius: 3.6,
+    activePointRadius: 6,
+    activePointStrokeWidth: 3,
+    guideWidth: 1.5,
+    labelOffset: 12,
+    titleY: 18,
+    xLabelY: 12,
+    xLabelCount: 3,
+  },
+  tablet: {
+    width: 820,
+    height: 390,
+    padding: { top: 28, right: 20, bottom: 50, left: 72 },
+    yTicks: 4,
+    yLabelFontSize: 14,
+    xLabelFontSize: 13,
+    titleFontSize: 16,
+    lineWidth: 4.5,
+    pointRadius: 4.4,
+    activePointRadius: 7,
+    activePointStrokeWidth: 3,
+    guideWidth: 1.75,
+    labelOffset: 14,
+    titleY: 21,
+    xLabelY: 16,
+    xLabelCount: 3,
+  },
+  mobile: {
+    width: 1120,
+    height: 520,
+    padding: { top: 28, right: 24, bottom: 54, left: 82 },
+    yTicks: 4,
+    yLabelFontSize: 14,
+    xLabelFontSize: 14,
+    titleFontSize: 16,
+    lineWidth: 4,
+    pointRadius: 3.2,
+    activePointRadius: 5.6,
+    activePointStrokeWidth: 2.8,
+    guideWidth: 1.5,
+    labelOffset: 14,
+    titleY: 20,
+    xLabelY: 14,
+    xLabelCount: 4,
+  },
 };
 
 const state = {
@@ -14,6 +65,7 @@ const state = {
   chartPoints: [],
   chartScale: 1,
   chartCode: "",
+  chartConfig: CHART_CONFIG.desktop,
 };
 
 const elements = {
@@ -64,7 +116,9 @@ function init() {
   elements.chartEndDate.addEventListener("change", drawChartForSelection);
   elements.themeToggle.addEventListener("click", toggleTheme);
   elements.chartSvg.addEventListener("pointermove", handleChartPointerMove);
+  elements.chartSvg.addEventListener("pointerdown", handleChartPointerMove);
   elements.chartSvg.addEventListener("pointerleave", hideChartTooltip);
+  window.addEventListener("resize", handleViewportChange);
 
   loadDailyData();
 }
@@ -303,8 +357,26 @@ function renderChart(points, currencyCode, scale) {
   state.chartPoints = points;
   state.chartScale = scale;
   state.chartCode = currencyCode;
+  state.chartConfig = getChartConfig();
 
-  const { width, height, padding } = CHART_SIZE;
+  const {
+    width,
+    height,
+    padding,
+    yTicks,
+    yLabelFontSize,
+    xLabelFontSize,
+    titleFontSize,
+    lineWidth,
+    pointRadius,
+    activePointRadius,
+    activePointStrokeWidth,
+    guideWidth,
+    labelOffset,
+    titleY,
+    xLabelY,
+    xLabelCount,
+  } = state.chartConfig;
   const values = points.map((point) => point.Cur_OfficialRate);
   const minValue = Math.min(...values);
   const maxValue = Math.max(...values);
@@ -319,22 +391,26 @@ function renderChart(points, currencyCode, scale) {
 
   const areaPath = `${path} L ${x(points.length - 1).toFixed(2)} ${height - padding.bottom} L ${x(0).toFixed(2)} ${height - padding.bottom} Z`;
 
-  const yTicks = 4;
   const grid = Array.from({ length: yTicks + 1 }, (_, tick) => {
     const value = minValue + (safeRange / yTicks) * tick;
     const position = y(value);
     return `
       <line x1="${padding.left}" y1="${position}" x2="${width - padding.right}" y2="${position}" stroke="var(--grid-line)" stroke-dasharray="4 6" />
-      <text x="${padding.left - 12}" y="${position + 4}" text-anchor="end" font-size="12" font-weight="700" fill="var(--muted)">${formatNumber(value)}</text>
+      <text x="${padding.left - labelOffset}" y="${position + 5}" text-anchor="end" font-size="${yLabelFontSize}" font-weight="700" fill="var(--muted)">${formatNumber(value)}</text>
     `;
   }).join("");
 
-  const labelIndexes = [0, Math.floor((points.length - 1) / 2), points.length - 1]
-    .filter((value, index, arr) => arr.indexOf(value) === index);
+  const labelIndexes = Array.from({ length: xLabelCount }, (_, index) => {
+    if (xLabelCount === 1) {
+      return points.length - 1;
+    }
+
+    return Math.round((index / (xLabelCount - 1)) * (points.length - 1));
+  }).filter((value, index, arr) => arr.indexOf(value) === index);
 
   const xLabels = labelIndexes.map((index) => {
     return `
-      <text x="${x(index)}" y="${height - 12}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">
+      <text x="${x(index)}" y="${height - xLabelY}" text-anchor="middle" font-size="${xLabelFontSize}" font-weight="700" fill="var(--muted)">
         ${formatShortDate(points[index].Date)}
       </text>
     `;
@@ -344,8 +420,10 @@ function renderChart(points, currencyCode, scale) {
     const cx = x(index).toFixed(2);
     const cy = y(point.Cur_OfficialRate).toFixed(2);
     const title = `${formatShortDate(point.Date)}: ${formatNumber(point.Cur_OfficialRate)} BYN`;
-    return `<circle cx="${cx}" cy="${cy}" r="3.6" fill="var(--primary)" data-point-index="${index}"><title>${title}</title></circle>`;
+    return `<circle cx="${cx}" cy="${cy}" r="${pointRadius}" fill="var(--primary)" data-point-index="${index}"><title>${title}</title></circle>`;
   }).join("");
+
+  elements.chartSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 
   elements.chartSvg.innerHTML = `
     <defs>
@@ -357,12 +435,12 @@ function renderChart(points, currencyCode, scale) {
     <rect x="0" y="0" width="${width}" height="${height}" rx="22" fill="var(--surface-soft)"></rect>
     ${grid}
     <path d="${areaPath}" fill="url(#chartFill)"></path>
-    <path d="${path}" fill="none" stroke="var(--primary)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
-    <line id="chartGuide" x1="${padding.left}" y1="${padding.top}" x2="${padding.left}" y2="${height - padding.bottom}" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="4 5" opacity="0"></line>
-    <circle id="chartActivePoint" cx="${padding.left}" cy="${height - padding.bottom}" r="6" fill="var(--surface-strong)" stroke="var(--primary)" stroke-width="3" opacity="0"></circle>
+    <path d="${path}" fill="none" stroke="var(--primary)" stroke-width="${lineWidth}" stroke-linecap="round" stroke-linejoin="round"></path>
+    <line id="chartGuide" x1="${padding.left}" y1="${padding.top}" x2="${padding.left}" y2="${height - padding.bottom}" stroke="var(--primary)" stroke-width="${guideWidth}" stroke-dasharray="4 5" opacity="0"></line>
+    <circle id="chartActivePoint" cx="${padding.left}" cy="${height - padding.bottom}" r="${activePointRadius}" fill="var(--surface-strong)" stroke="var(--primary)" stroke-width="${activePointStrokeWidth}" opacity="0"></circle>
     ${pointsMarkup}
     ${xLabels}
-    <text x="${padding.left}" y="18" font-size="14" font-weight="700" fill="var(--text)">${currencyCode} \u00b7 \u0437\u0430 ${scale} \u0435\u0434.</text>
+    <text x="${padding.left}" y="${titleY}" font-size="${titleFontSize}" font-weight="700" fill="var(--text)">${currencyCode} \u00b7 \u0437\u0430 ${scale} \u0435\u0434.</text>
   `;
 }
 
@@ -460,7 +538,7 @@ function handleChartPointerMove(event) {
   }
 
   const svgRect = elements.chartSvg.getBoundingClientRect();
-  const { width, height, padding } = CHART_SIZE;
+  const { width, height, padding } = state.chartConfig;
   const plotLeft = (padding.left / width) * svgRect.width;
   const plotRight = (padding.right / width) * svgRect.width;
   const plotWidth = svgRect.width - plotLeft - plotRight;
@@ -501,6 +579,41 @@ function handleChartPointerMove(event) {
   const tooltipY = (y / height) * svgRect.height;
   elements.chartTooltip.style.left = `${tooltipX}px`;
   elements.chartTooltip.style.top = `${tooltipY}px`;
+}
+
+function getChartConfig() {
+  const viewportWidth = window.innerWidth;
+
+  if (viewportWidth <= 560) {
+    return CHART_CONFIG.mobile;
+  }
+
+  if (viewportWidth <= 820) {
+    return CHART_CONFIG.tablet;
+  }
+
+  return CHART_CONFIG.desktop;
+}
+
+function handleViewportChange() {
+  const nextConfig = getChartConfig();
+  const currentConfig = state.chartConfig;
+  const changed =
+    nextConfig.width !== currentConfig.width ||
+    nextConfig.height !== currentConfig.height ||
+    nextConfig.padding.left !== currentConfig.padding.left ||
+    nextConfig.padding.right !== currentConfig.padding.right ||
+    nextConfig.padding.top !== currentConfig.padding.top ||
+    nextConfig.padding.bottom !== currentConfig.padding.bottom;
+
+  if (!changed) {
+    return;
+  }
+
+  state.chartConfig = nextConfig;
+  if (state.chartPoints.length) {
+    renderChart(state.chartPoints, state.chartCode, state.chartScale);
+  }
 }
 
 function hideChartTooltip() {
